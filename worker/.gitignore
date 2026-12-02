@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+# 🚨 Repo ini PUBLIK — rahasia tombol uji tidak boleh ikut terdorong.
+# Kalau hilang, tinggal setel ulang: openssl rand -hex 16 | npx wrangler secret put RAHASIA_UJI
+.rahasia-uji.txt
+# Rahasia & pengalihan untuk uji setempat. JANGAN pernah ikut terdorong.
+.dev.vars

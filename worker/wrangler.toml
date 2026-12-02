@@ -1,0 +1,35 @@
+# Pemantau antriyuk.id — pengganti cron GitHub Actions.
+#
+# 🚨 KENAPA PINDAH. Jadwal '*/5' di GitHub meminta 288 jalan/hari dan sejak
+# 17 Sep 2026 cuma diberi 2,7 — tingkat jalan 0,9%. Mendorong repo supaya
+# "aktif" TIDAK menolong: 5,5/hari sebelum dorongan 5 Nov, 3,6 sesudahnya,
+# 2,7 sesudah denyut 26 Nov. Dua kerusakan terpisah; denyut cuma mencegah
+# jadwalnya DIMATIKAN, bukan memperbaiki seberapa sering ia DIJALANKAN.
+#
+# 🚨 Tetap DI LUAR VPS, sama seperti alasan aslinya taruh di GitHub: pemantau
+# yang tinggal di mesin yang dipantau ikut mati bersamanya dan diam persis
+# ketika paling dibutuhkan.
+#
+# 🚨 antriyuk.id TIDAK lewat proksi Cloudflare — A record langsung ke
+# 167.71.216.229, dijawab Caddy (`via: 1.1 Caddy`, tanpa cf-ray). Jadi fetch
+# dari Worker ini mengenai peladen ASLI, bukan singgahan tepi. Kalau suatu hari
+# domainnya dipindah ke belakang proksi Cloudflare, pemeriksaan ini jadi bohong
+# dan wajib dipaksa lewat `cf: { cacheTtl: 0 }` atau diukur ulang.
+
+name = "antriyuk-pantau"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# UTC. Minimum Cloudflare 1 menit, dan berbeda dengan GitHub ia benar-benar
+# dijalankan. 288 jalan/hari = 288 tulisan KV, batas gratisnya 1.000/hari.
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Keadaan antar-jalan: sudah dikabari belum, kapan, dan denyut terakhir.
+# id diisi saat `wrangler kv namespace create` dijalankan.
+[[kv_namespaces]]
+binding = "KEADAAN"
+id = "60a1dda76ce44821ad9df9867760420c"
+
+[observability]
+enabled = true
