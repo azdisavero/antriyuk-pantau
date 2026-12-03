@@ -1,5 +1,23 @@
 name: Pantau antriyuk.id
 
+# ╔══════════════════════════════════════════════════════════════════════════╗
+# ║ ⛔ DIMATIKAN 3 Des 2026 — `state: disabled_manually`.                     ║
+# ║                                                                          ║
+# ║ Penggantinya: worker/ di repo ini, cron Cloudflare, jalan tiap 5 menit.  ║
+# ║                                                                          ║
+# ║ Alasannya terukur. Dalam satu jendela 25,42 jam yang sama persis         ║
+# ║ (2–3 Des 2026):                                                          ║
+# ║     Worker Cloudflare  306 jalan  = 100,0% dari yang diminta             ║
+# ║     workflow ini         1 jalan  =   0,33%                              ║
+# ║                                                                          ║
+# ║ Berkasnya sengaja TIDAK dihapus — ia riwayat, dan bisa dihidupkan lagi   ║
+# ║ sebagai cadangan: gh workflow enable 347262860 --repo azdisavero/…       ║
+# ║                                                                          ║
+# ║ 🚨 Kalau dihidupkan lagi: langkah "denyut" ikut mati selama ia disabled, ║
+# ║ jadi jam 60 hari berjalan terus dan GitHub mungkin sudah mematikannya    ║
+# ║ sendiri. Hidupkan dulu, baru periksa state-nya benar-benar `active`.     ║
+# ╚══════════════════════════════════════════════════════════════════════════╝
+#
 # 🚨 Pemeriksa ini SENGAJA jalan di GitHub, BUKAN di VPS Antri Yuk.
 # Kalau ia tinggal di mesin yang dipantau, ia mati bersama mesin itu dan tidak
 # pernah sempat mengabari — diam persis pada saat ia paling dibutuhkan.
@@ -11,9 +29,15 @@ name: Pantau antriyuk.id
 #
 # 🚨 Denyut itu usaha terbaik, BUKAN jaminan — "aktivitas" tidak didefinisikan
 # GitHub secara tertulis. Jaring pengamannya ada di luar GitHub: jaga-pemantau.sh
-# di VPS bertanya tiap jam "workflow ini masih active? jalan terakhirnya kapan?"
-# dan mengabari japri Telegram kalau tidak. Dua arah: pemantau ini mengawasi
-# situs, VPS mengawasi pemantau ini.
+# di VPS mengawasi pemantaunya dan mengabari japri Telegram kalau ia diam. Dua
+# arah: pemantau mengawasi situs, VPS mengawasi pemantau.
+# (Sejak 3 Des 2026 skrip itu mengawasi Worker Cloudflare, bukan workflow ini.)
+#
+# 🚨 Dugaan yang DIBANTAH, supaya tidak dicoba lagi: sampai 5 Nov 2026 kami kira
+# GitHub menurunkan prioritas jadwal di repo yang diam, jadi repo ini didorong
+# berkala. Tidak pulih — justru turun terus, 5,5 → 3,6 → 2,7 jalan/hari di tiga
+# jendela yang masing-masing dibuka satu dorongan. Denyut mencegah jadwalnya
+# DIMATIKAN; ia tidak berpengaruh sama sekali pada seberapa sering ia DIJALANKAN.
 #
 # 🚨 Jadwal GitHub TIDAK menepati '*/5'. Terukur 5 Nov 2026 dari seluruh riwayat
 # jalan: 12-16 Sep rata-rata 89 jalan/hari (jarak tengah 15,6 menit), lalu sejak

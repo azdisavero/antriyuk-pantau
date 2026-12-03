@@ -3,16 +3,20 @@
 Menyentuh [antriyuk.id](https://antriyuk.id) berkala dan mengirim pesan Telegram
 kalau situsnya tidak menjawab.
 
-Sejak **2 Desember 2026 ada dua pemeriksa yang jalan berdampingan**, sengaja,
-selama satu minggu pengukuran:
+Pemeriksanya jalan di **Cloudflare Workers** — [`worker/`](worker/).
 
-| | letak | jadwal diminta | jadwal diberi |
-|---|---|---|---|
-| **baru** | Cloudflare Workers — [`worker/`](worker/) | tiap 5 menit | sedang diukur |
-| lama | GitHub Actions — [`.github/workflows/pantau.yml`](.github/workflows/pantau.yml) | tiap 5 menit | **2,7 kali sehari** |
+Dari 12 Sep sampai 3 Des 2026 pekerjaan itu dipegang GitHub Actions. Keduanya
+sempat jalan berdampingan selama 25 jam, dan hasilnya tidak perlu minggu
+pengukuran yang semula direncanakan:
 
-Yang kalah dimatikan pada akhir minggu itu. Keduanya mengirim ke japri Telegram
-yang sama, jadi selama minggu itu satu gangguan menghasilkan dua pesan.
+| | letak | diminta | diberi | |
+|---|---|---|---|---|
+| **sekarang** | Cloudflare Workers | 288/hari | **306 dari 306** | 100,0% |
+| pensiun 3 Des 2026 | GitHub Actions | 288/hari | **1** | 0,33% |
+
+Jendelanya sama persis: 2 Des 09.30Z – 3 Des 10.55Z. Workflow GitHub-nya
+dimatikan hari itu juga (`state: disabled_manually`), berkasnya ditinggal utuh
+sebagai riwayat dan cadangan yang bisa dihidupkan lagi.
 
 ## 🚨 Kenapa pindah: cron GitHub jalan 0,9% dari yang diminta
 
@@ -25,11 +29,21 @@ disimpan GitHub:
 | 18 Sep – 4 Nov 2026 | 5,4 |
 | 15 Okt – 5 Nov 2026 | 5,5 |
 | 5 Nov – 26 Nov 2026 | 3,6 |
-| 26 Nov – 2 Des 2026 | **2,7** |
+| 26 Nov – 3 Des 2026 | **2,7** |
 
-Jarak tengah antar-jalan sekarang beberapa jam, dan jarak terpanjang yang pernah
-tercatat **21,2 jam** (1–2 Des 2026). Jadi "tahu dalam 5 menit" tidak pernah
-benar untuk pemantau ini; yang benar "tahu dalam beberapa jam, kadang sehari".
+Jarak tengah antar-jalan di akhir hidupnya beberapa jam. Jadi "tahu dalam 5
+menit" tidak pernah benar untuk pemantau ini; yang benar "tahu dalam beberapa
+jam, kadang sehari".
+
+🚨 Dan rekor jarak terpanjangnya **pecah terus**, empat kali dalam sebulan:
+
+```
+10,0 jam  →  14,25 jam  →  21,2 jam  →  22,45 jam  →  24,54 jam
+(18 Sep–4 Nov)  (5 Nov)    (1–2 Des)    (1–2 Des)    (2–3 Des)
+```
+
+Itulah sebabnya menaikkan ambang alarm pengawasnya adalah lomba yang kalah:
+tiap angka yang diturunkan dari data terukur dilewati beberapa hari kemudian.
 
 ### Yang sudah dicoba dan TIDAK menolong: mendorong repo
 
@@ -106,15 +120,30 @@ cd worker && npm run uji
 
 ### Titik keadaan, dan siapa yang mengawasi pengawasnya
 
-`GET /` di Worker-nya memulangkan kapan ia terakhir jalan. Itu bukan hiasan:
+`GET /` di Worker-nya memulangkan kapan ia terakhir berdenyut. Itu bukan hiasan:
 **pemantau yang berhenti jalan terlihat persis sama seperti situs yang sehat**,
 dan itu sudah terjadi dua kali di proyek ini.
 
-⚠️ Per 2 Des 2026 titik ini **belum ada yang membacanya**.
-`jaga-pemantau.sh` di VPS masih bertanya ke API GitHub, bukan ke sini — dan itu
-disengaja selama minggu pengukuran, supaya yang lama tetap terjaga sampai
-diputuskan. Begitu Worker-nya menang, skrip itu diarahkan ke sini dan jalur
-GitHub-nya dimatikan sekalian.
+```json
+{"denyut":"2026-12-03T11:00:25.336Z","basiDetik":58,"bermasalah":false,
+ "rusakSejak":null,"jalan":307,"sekarang":"2026-12-03T11:01:23.541Z"}
+```
+
+Yang membacanya: `jaga-pemantau.sh` di VPS (sumbernya di repo `antriyuk`,
+`deploy/`), tiap 15 menit. Diam lebih dari 30 menit pada dua pemeriksaan
+berturut → japri Telegram. Jadi pemantau yang mati ketahuan dalam ~45–60 menit;
+waktu ia masih mengawasi jadwal GitHub, angka itu 20–21 jam.
+
+🚨 Skrip itu menghitung umur denyut dari **jam VPS sendiri**, bukan dari
+`basiDetik` yang dikirim Worker. Alasannya satu dan tidak boleh dibalik:
+jawaban yang dilayani dari cache membekukan `denyut` **dan** `sekarang`
+berbarengan, jadi `basiDetik` buatan Worker tetap terlihat kecil selamanya.
+Diuji dengan sengaja — jawaban beku 40 menit yang mengaku `basiDetik: 0` tetap
+memicu alarm, lengkap dengan catatan "jawabannya mungkin dari cache".
+
+⚠️ Yang masih terbuka: kalau Worker-nya hidup tapi **pengirimannya** yang rusak
+(token dicabut, bot diblokir), titik ini tetap bilang sehat — `bermasalah` cuma
+maju kalau kirimnya berhasil. Belum ada yang menutup itu.
 
 Tidak ada rahasia di jawabannya, jadi titik itu boleh terbuka.
 
@@ -143,11 +172,15 @@ openssl rand -hex 16 | npx wrangler secret put RAHASIA_UJI
 jalan di VPS Antri Yuk, ia mati bersama VPS itu dan diam persis ketika paling
 dibutuhkan. Alasan itu tidak berubah waktu pindah ke Cloudflare.
 
-**Publik** karena GitHub Actions di repo privat memakai kuota 2.000 menit/bulan,
-sementara pemeriksaan tiap 5 menit menghabiskan sekitar 8.600 menit/bulan. Itu
-tetap cara menghitung yang benar: kuota harus muat untuk jadwal yang **diminta**,
-bukan untuk pembatasan yang kebetulan sedang diberikan dan bisa dicabut kapan
-saja.
+**Publik** awalnya karena GitHub Actions di repo privat memakai kuota 2.000
+menit/bulan, sementara pemeriksaan tiap 5 menit menghabiskan sekitar 8.600
+menit/bulan. Itu tetap cara menghitung yang benar: kuota harus muat untuk jadwal
+yang **diminta**, bukan untuk pembatasan yang kebetulan sedang diberikan dan bisa
+dicabut kapan saja.
+
+Sejak pindah ke Cloudflare alasan itu hilang — Worker tidak memakai kuota
+Actions. Repo ini tetap publik karena tidak ada untungnya diprivatkan, bukan
+karena masih harus.
 
 Repo ini sengaja **tidak berisi apa pun selain pemantau**. Tidak ada kode
 aplikasi, tidak ada catatan usaha, tidak ada data pelanggan.
